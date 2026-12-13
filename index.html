@@ -1,63 +1,171 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Teclas do Futebol Clássico</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #0f1b2d;
-      color: #ffffff;
-      margin: 0;
-      padding: 24px;
-      text-align: center;
-    }
-    h1 { margin-bottom: 8px; }
-    p { color: #b8c4d6; }
-    .teclado {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 16px;
-      margin-top: 24px;
-    }
-    .tecla {
-      background: #1c2f4a;
-      border-radius: 12px;
-      padding: 16px;
-      width: 150px;
-    }
-    .tecla .botao {
-      display: inline-block;
-      min-width: 56px;
-      padding: 12px;
-      background: #ffffff;
-      color: #0f1b2d;
-      font-weight: bold;
-      font-size: 20px;
-      border-radius: 8px;
-      box-shadow: 0 4px 0 #8a96a8;
-    }
-    .tecla .acao {
-      margin-top: 12px;
-      font-size: 16px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Futebol Clássico - Dribles e Chutes</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #0f1b2d; color: #fff; margin: 0; padding: 16px; text-align: center; }
+  h1 { margin: 8px 0; }
+  p { color: #b8c4d6; margin: 4px 0; }
+  canvas { background: #2e7d32; border: 4px solid #fff; border-radius: 12px; margin-top: 12px; max-width: 100%; }
+  .menu { display: none; margin-top: 12px; }
+  .menu.ativo { display: block; }
+  .lista { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+  .lista button { background: #1c2f4a; color: #fff; border: 2px solid #4a6fa5; border-radius: 8px; padding: 10px 14px; font-size: 15px; cursor: pointer; }
+  .lista button:hover { background: #2d4a73; }
+  #status { margin-top: 10px; font-weight: bold; min-height: 24px; }
+</style>
 </head>
 <body>
-  <h1>Teclas do Futebol Clássico</h1>
-  <p>Controles de PC, com teclado.</p>
+<h1>Futebol Clássico</h1>
+<p>P: bola no pé. 1: menu de chutes. 2: menu de dribles. Q: conduzir a bola.</p>
+<p>Chutes: G chute forte, C bola de curva. Use W A S D para andar.</p>
+<canvas id="campo" width="720" height="360"></canvas>
+<div id="status">Aperte P para pegar a bola</div>
 
-  <div class="teclado">
-    <div class="tecla"><span class="botao">W</span><div class="acao">Andar para frente</div></div>
-    <div class="tecla"><span class="botao">A</span><div class="acao">Andar para a esquerda</div></div>
-    <div class="tecla"><span class="botao">S</span><div class="acao">Andar para trás</div></div>
-    <div class="tecla"><span class="botao">D</span><div class="acao">Andar para a direita</div></div>
-    <div class="tecla"><span class="botao">Shift</span><div class="acao">Correr</div></div>
-    <div class="tecla"><span class="botao">Espaço</span><div class="acao">Pular</div></div>
-    <div class="tecla"><span class="botao">Clique</span><div class="acao">Chutar</div></div>
-    <div class="tecla"><span class="botao">E</span><div class="acao">Passe</div></div>
-  </div>
+<div class="menu" id="menuChutes">
+  <p>Chutes (tecla 1)</p>
+  <div class="lista" id="listaChutes"></div>
+</div>
+
+<div class="menu" id="menuDribles">
+  <p>Dribles (tecla 2)</p>
+  <div class="lista" id="listaDribles"></div>
+</div>
+
+<script>
+const canvas = document.getElementById('campo');
+const ctx = canvas.getContext('2d');
+const status = document.getElementById('status');
+const menuChutes = document.getElementById('menuChutes');
+const menuDribles = document.getElementById('menuDribles');
+const listaChutes = document.getElementById('listaChutes');
+const listaDribles = document.getElementById('listaDribles');
+
+const jogador = { x: 360, y: 220 };
+const bola = { x: 360, y: 250, ativa: false };
+const teclas = {};
+let drible = null;
+let tempoDrible = 0;
+
+const nomesChutes = ['Chute forte (G)', 'Bola de curva (C)'];
+const nomesDribles = [
+  'Lambreta', 'Elástico', 'Corte para o lado',
+  'Corte para o outro lado', 'Rolar para trás', 'Chapéu',
+  'Chapéu para trás', 'Cavadinha'
+];
+
+nomesChutes.forEach(function (nome) {
+  const b = document.createElement('button');
+  b.textContent = nome;
+  b.onclick = function () {
+    if (nome.indexOf('forte') >= 0) iniciarMovimento('Chute forte');
+    else iniciarMovimento('Bola de curva');
+  };
+  listaChutes.appendChild(b);
+});
+
+nomesDribles.forEach(function (nome) {
+  const b = document.createElement('button');
+  b.textContent = nome;
+  b.onclick = function () { iniciarMovimento(nome); };
+  listaDribles.appendChild(b);
+});
+
+function iniciarMovimento(nome) {
+  if (!bola.ativa) { status.textContent = 'Aperte P primeiro'; return; }
+  drible = nome;
+  tempoDrible = 0;
+  status.textContent = nome;
+}
+
+window.addEventListener('keydown', function (e) {
+  const k = e.key.toLowerCase();
+  teclas[k] = true;
+  if (k === 'p') {
+    bola.ativa = true;
+    drible = null;
+    menuChutes.classList.remove('ativo');
+    menuDribles.classList.remove('ativo');
+    status.textContent = 'Bola no pé. 1 chutes, 2 dribles, Q conduz.';
+  }
+  if (!bola.ativa) return;
+  if (k === 'q') { iniciarMovimento('Conduzir bola'); }
+  if (k === 'g') { iniciarMovimento('Chute forte'); }
+  if (k === 'c') { iniciarMovimento('Bola de curva'); }
+  if (e.key === '1') {
+    menuChutes.classList.add('ativo');
+    menuDribles.classList.remove('ativo');
+    status.textContent = 'Escolha um chute abaixo.';
+  }
+  if (e.key === '2') {
+    menuDribles.classList.add('ativo');
+    menuChutes.classList.remove('ativo');
+    status.textContent = 'Escolha um drible abaixo.';
+  }
+});
+window.addEventListener('keyup', function (e) { teclas[e.key.toLowerCase()] = false; });
+
+function atualizar() {
+  const v = 3;
+  if (teclas['w']) jogador.y -= v;
+  if (teclas['s']) jogador.y += v;
+  if (teclas['a']) jogador.x -= v;
+  if (teclas['d']) jogador.x += v;
+  jogador.x = Math.max(30, Math.min(canvas.width - 30, jogador.x));
+  jogador.y = Math.max(60, Math.min(canvas.height - 70, jogador.y));
+
+  let alvoX = jogador.x + 22;
+  let alvoY = jogador.y + 58;
+
+  if (drible) {
+    tempoDrible++;
+    const t = tempoDrible / 30;
+    if (drible === 'Conduzir bola') { alvoX += Math.sin(t * 4) * 10; }
+    if (drible === 'Chute forte') { alvoX += Math.min(tempoDrible * 14, 300); alvoY -= 10; }
+    if (drible === 'Bola de curva') { alvoX += Math.min(tempoDrible * 10, 260); alvoY -= Math.sin(Math.min(t, 3) * 1.6) * 70; }
+    if (drible === 'Lambreta') { alvoY -= Math.abs(Math.sin(t * 3)) * 40; alvoX -= 14; }
+    if (drible === 'Elástico') { alvoX += Math.sin(t * 5) * 30; }
+    if (drible === 'Corte para o lado') { alvoX += 40; }
+    if (drible === 'Corte para o outro lado') { alvoX -= 40; }
+    if (drible === 'Rolar para trás') { alvoY -= 20; alvoX -= 4; }
+    if (drible === 'Chapéu') { alvoY -= Math.abs(Math.sin(t * 2)) * 80; alvoX += 12; }
+    if (drible === 'Chapéu para trás') { alvoY -= Math.abs(Math.sin(t * 2)) * 80; alvoX -= 40; }
+    if (drible === 'Cavadinha') { alvoY -= Math.abs(Math.sin(t * 2.5)) * 55; alvoX += 50; }
+  }
+
+  bola.x += (alvoX - bola.x) * 0.25;
+  bola.y += (alvoY - bola.y) * 0.25;
+}
+
+function desenhar() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+  ctx.beginPath(); ctx.moveTo(canvas.width / 2, 10); ctx.lineTo(canvas.width / 2, canvas.height - 10); ctx.stroke();
+  ctx.beginPath(); ctx.arc(canvas.width / 2, canvas.height / 2, 40, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(jogador.x, jogador.y - 30, 14, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(jogador.x, jogador.y - 16); ctx.lineTo(jogador.x, jogador.y + 22); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(jogador.x - 22, jogador.y); ctx.lineTo(jogador.x + 22, jogador.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(jogador.x, jogador.y + 22); ctx.lineTo(jogador.x - 16, jogador.y + 58); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(jogador.x, jogador.y + 22); ctx.lineTo(jogador.x + 22, jogador.y + 58); ctx.stroke();
+
+  if (bola.ativa) {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(bola.x, bola.y, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(bola.x, bola.y, 10, 0, Math.PI * 2); ctx.stroke();
+  }
+}
+
+function loop() { atualizar(); desenhar(); requestAnimationFrame(loop); }
+loop();
+</script>
 </body>
 </html>
