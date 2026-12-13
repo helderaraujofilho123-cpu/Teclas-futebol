@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teclas do Futebol Clássico</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f1b2d;
+      color: #ffffff;
+      margin: 0;
+      padding: 24px;
+      text-align: center;
+    }
+    h1 { margin-bottom: 8px; }
+    p { color: #b8c4d6; }
+    .teclado {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 24px;
+    }
+    .tecla {
+      background: #1c2f4a;
+      border-radius: 12px;
+      padding: 16px;
+      width: 150px;
+    }
+    .tecla .botao {
+      display: inline-block;
+      min-width: 56px;
+      padding: 12px;
+      background: #ffffff;
+      color: #0f1b2d;
+      font-weight: bold;
+      font-size: 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 0 #8a96a8;
+    }
+    .tecla .acao {
+      margin-top: 12px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Teclas do Futebol Clássico</h1>
+  <p>Controles de PC, com teclado.</p>
+
+  <div class="teclado">
+    <div class="tecla"><span class="botao">W</span><div class="acao">Andar para frente</div></div>
+    <div class="tecla"><span class="botao">A</span><div class="acao">Andar para a esquerda</div></div>
+    <div class="tecla"><span class="botao">S</span><div class="acao">Andar para trás</div></div>
+    <div class="tecla"><span class="botao">D</span><div class="acao">Andar para a direita</div></div>
+    <div class="tecla"><span class="botao">Shift</span><div class="acao">Correr</div></div>
+    <div class="tecla"><span class="botao">Espaço</span><div class="acao">Pular</div></div>
+    <div class="tecla"><span class="botao">Clique</span><div class="acao">Chutar</div></div>
+    <div class="tecla"><span class="botao">E</span><div class="acao">Passe</div></div>
+  </div>
+</body>
+</html>
